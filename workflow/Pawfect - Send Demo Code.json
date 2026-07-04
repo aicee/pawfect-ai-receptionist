@@ -1,0 +1,94 @@
+{
+  "name": "Pawfect - Send Demo Code",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pawfect-demo-code-request",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "809b8d0f-1460-4e05-8a75-de7049e18260",
+      "name": "Webhook",
+      "webhookId": "6a6e20d8-5ecd-44e6-984a-b247e448eb45"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_NOTIFICATION_EMAIL",
+        "subject": "New Pawfect demo code request",
+        "emailType": "text",
+        "message": "=Someone requested the Pawfect demo code.\nRequested at: {{ DateTime.fromISO($('Webhook').item.json.body.requestedAt).setZone('Asia/Manila').toFormat(\"MMMM d, yyyy 'at' h:mm a\") }}\nSource: {{ $('Webhook').item.json.body.source }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "4f7dfd14-29d6-408c-9819-7e977f4e8b6b",
+      "name": "Send email to myself if someone requested a code",
+      "webhookId": "f0359fb6-117d-4f59-9cef-9a05689e8268"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.email }}",
+        "subject": "Your Pawfect demo access code",
+        "message": "=<div style=\"margin:0;padding:32px 16px;background:#f7f7f5;font-family:Arial,sans-serif;color:#1c2b26;\">\n  <div style=\"max-width:560px;margin:0 auto;padding:32px;background:#efefe9;border:1px solid #e1e2dc;border-radius:16px;\">\n    \n    <p style=\"margin:0 0 10px;color:#8baf9c;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;\">\n      Pawfect AI Receptionist\n    </p>\n\n    <h1 style=\"margin:0 0 18px;font-size:26px;line-height:1.25;\">\n      Your demo access is ready.\n    </h1>\n\n    <p style=\"margin:0 0 22px;color:#74746f;font-size:16px;line-height:1.6;\">\n      Thanks for checking out my Pawfect AI Receptionist project. Use the code below to start the voice demo.\n    </p>\n\n    <div style=\"margin:0 0 24px;padding:18px;text-align:center;background:#ffffff;border:1px solid #dfe1dc;border-radius:12px;\">\n      <div style=\"margin-bottom:7px;color:#74746f;font-size:12px;text-transform:uppercase;letter-spacing:1px;\">\n        Demo code\n      </div>\n      <div style=\"font-size:26px;font-weight:bold;letter-spacing:3px;color:#1c2b26;\">\n        {{ $('Webhook').item.json.body.demoCode }}\n      </div>\n    </div>\n\n    <a href=\"https://aicee.vercel.app/pawfect#demo\"\n       style=\"display:inline-block;padding:13px 20px;background:#1c2b26;color:#ffffff;text-decoration:none;border-radius:999px;font-size:14px;font-weight:bold;\">\n      Open voice demo\n    </a>\n\n    <p style=\"margin:24px 0 0;color:#74746f;font-size:13px;line-height:1.6;\">\n      Your browser will request microphone permission before the conversation begins.\n    </p>\n\n    <p style=\"margin:24px 0 0;font-size:14px;\">\n      — Aicee\n    </p>\n  </div>\n\n  <p style=\"max-width:560px;margin:16px auto 0;text-align:center;color:#8a8a85;font-size:12px;\">\n    You received this email because you requested access to the Pawfect demo.\n  </p>\n</div>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Aicee"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c652ef05-194f-4970-ad45-c95b411cdac7",
+      "name": "Send the demo code to requester",
+      "webhookId": "4c2e2876-a4f1-49ac-9459-cde4e6109569"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send the demo code to requester",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the demo code to requester": {
+      "main": [
+        [
+          {
+            "node": "Send email to myself if someone requested a code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

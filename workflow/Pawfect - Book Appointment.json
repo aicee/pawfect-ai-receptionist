@@ -1,0 +1,562 @@
+{
+  "name": "Pawfect - Book Appointment",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pawfect-book-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -576,
+        -192
+      ],
+      "id": "2c480588-a886-4877-ad0f-2feae4142d81",
+      "name": "Webhook",
+      "webhookId": "4e454d20-9e9c-432b-afe5-92e00ecb904f"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "840de88b-a0a2-42a2-a870-7c3a22f35dba",
+              "name": "customer_name",
+              "value": "={{$json.body.customer_name}}",
+              "type": "string"
+            },
+            {
+              "id": "40e049de-9126-45a1-b194-b1cc10d6a7a2",
+              "name": "phone",
+              "value": "={{$json.body.phone}}",
+              "type": "string"
+            },
+            {
+              "id": "ba8f4302-b578-4fd3-a78f-02705d13f3aa",
+              "name": "pet_name",
+              "value": "={{$json.body.pet_name}}",
+              "type": "string"
+            },
+            {
+              "id": "6dd21b1e-a067-4aaa-a2e0-587ac739a1c5",
+              "name": "pet_type",
+              "value": "={{$json.body.pet_type}}",
+              "type": "string"
+            },
+            {
+              "id": "d3f0e200-467b-4f5a-89fe-6daabf6257ab",
+              "name": "service",
+              "value": "={{$json.body.service}}",
+              "type": "string"
+            },
+            {
+              "id": "5fbd5db3-5580-4f0e-8047-89aaeac23836",
+              "name": "preferred_date",
+              "value": "={{$json.body.preferred_date}}",
+              "type": "string"
+            },
+            {
+              "id": "f3e5f7ac-18cd-42fb-99ac-d8033afcc623",
+              "name": "preferred_time",
+              "value": "={{$json.body.preferred_time}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -352,
+        -192
+      ],
+      "id": "9196076c-d61c-4b1b-96dd-029a2e6aed6c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID",
+          "mode": "id"
+        },
+        "start": "={{ $('Validate Booking Details').item.json.start_datetime_local }}",
+        "end": "={{ $('Validate Booking Details').item.json.end_datetime_local }}",
+        "additionalFields": {
+          "description": "={{\"Customer: \" + $('Validate Booking Details').item.json.customer_name +\"\\nPhone: \" + $('Validate Booking Details').item.json.phone +\"\\nPet Name: \" + $('Validate Booking Details').item.json.pet_name +\"\\nPet Type: \" + $('Validate Booking Details').item.json.pet_type +\"\\nService: \" + $('Validate Booking Details').item.json.service +\"\\n\\nBooked via ElevenLabs AI Receptionist\"}}",
+          "summary": "={{ $('Validate Booking Details').item.json.service }} - {{ $('Validate Booking Details').item.json.pet_name }} ({{ $('Validate Booking Details').item.json.customer_name }})"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        992,
+        16
+      ],
+      "id": "ed486d83-4db9-425b-a264-e852a75de12a",
+      "name": "Create an event"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst preferredDate = data.preferred_date;\nconst preferredTime = data.preferred_time;\n\nconst [hour, minute] = preferredTime.split(\":\").map(Number);\n\nconst startLocal = `${preferredDate}T${preferredTime}:00+08:00`;\n\nconst endHour = hour + 1;\nconst endLocal =\n  `${preferredDate}T${String(endHour).padStart(2, \"0\")}:${String(minute).padStart(2, \"0\")}:00+08:00`;\n\nconst start = new Date(startLocal);\n\nconst dayOfWeek = start.getDay(); // 0 = Sunday\n\nlet isValid = true;\nlet reason = \"\";\nlet message = \"\";\n\nif (dayOfWeek === 0) {\n  isValid = false;\n  reason = \"closed_sunday\";\n  message = \"Pawfect Grooming Studio is closed on Sundays.\";\n}\n\nif (hour < 9 || hour >= 18) {\n  isValid = false;\n  reason = \"outside_business_hours\";\n  message = \"Appointments are only available from 9:00 AM to 6:00 PM, Monday to Saturday.\";\n}\n\nreturn [{\n  json: {\n    ...data,\n    start_datetime: start.toISOString(),\n    end_datetime: new Date(endLocal).toISOString(),\n    start_datetime_local: startLocal,\n    end_datetime_local: endLocal,\n    day_of_week: dayOfWeek,\n    is_valid: isValid,\n    invalid_reason: reason,\n    invalid_message: message\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        -192
+      ],
+      "id": "777a7e72-8e2d-402f-a922-debc88bc9fc2",
+      "name": "Validate Booking Details"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5ca49da2-6638-4da3-a52e-f3afb75a28c6",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        -192
+      ],
+      "id": "5e67ba0c-2c17-4359-ad97-380fe043916c",
+      "name": "Is Booking Invalid?"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID",
+          "mode": "id"
+        },
+        "timeMin": "={{ $('Validate Booking Details').item.json.preferred_date + \"T00:00:00+08:00\" }}",
+        "timeMax": "={{ DateTime.fromISO($('Validate Booking Details').item.json.preferred_date).plus({ days: 1 }).toFormat(\"yyyy-MM-dd\") + \"T00:00:00+08:00\" }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        -96
+      ],
+      "id": "53ea0079-e8b6-4eae-a8e1-17d82ad2f8cb",
+      "name": "Get many events",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "64c62f9a-eca6-4b3d-8c78-6fccdf3f3728",
+              "leftValue": "={{$json.slot_is_booked}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        768,
+        -96
+      ],
+      "id": "7ade4373-009d-441c-98b0-cfaa0cc771a9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"failed\",\n  \"reason\": \"slot_unavailable\",\n  \"message\": \"That time slot is already booked.\",\n  \"available_times\": \"{{$json.available_times}}\",\n  \"available_times_spoken\": \"{{$json.available_times.map(time => {\n    const [h, m] = time.split(':').map(Number);\n    const hour12 = h > 12 ? h - 12 : h;\n    const suffix = h >= 12 ? 'PM' : 'AM';\n    return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;\n  })}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        992,
+        -192
+      ],
+      "id": "60a5c4c6-dc43-44ca-b8cb-3e9865228c00",
+      "name": "Respond (Booked)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"failed\",\n  \"reason\": \"{{ $json.invalid_reason }}\",\n  \"message\": \"{{$json.invalid_message}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        320,
+        -288
+      ],
+      "id": "f9695c2b-3fd9-4f73-926f-3c0a58acfc9e",
+      "name": "Respond (Invalid Day)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"confirmed\",\n  \"message\": \"Appointment created successfully.\",\n  \"appointment\": {\n    \"customer_name\": \"={{ $('Edit Fields').item.json.customer_name }}\",\n    \"phone\": \"={{ $('Edit Fields').item.json.phone }}\",\n    \"pet_name\": \"={{ $('Edit Fields').item.json.pet_name }}\",\n    \"pet_type\": \"={{ $('Edit Fields').item.json.pet_type }}\",\n    \"service\": \"={{ $('Edit Fields').item.json.service }}\",\n    \"date\": \"={{ $('Edit Fields').item.json.preferred_date }}\",\n    \"time\": \"={{ $('Edit Fields').item.json.preferred_time }}\"\n  },\n  \"calendar_url\": \"={{ $('Create an event').item.json.htmlLink }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1664,
+        16
+      ],
+      "id": "967ae663-e830-4b9f-b5b6-7a01867058ec",
+      "name": "Respond (Success)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Validate Booking Details').first().json;\n\nconst businessSlots = [\n  \"09:00\",\n  \"10:00\",\n  \"11:00\",\n  \"13:00\",\n  \"14:00\",\n  \"15:00\",\n  \"16:00\",\n  \"17:00\"\n];\n\nconst bookedTimes = $input.all()\n  .map(item => item.json.start?.dateTime)\n  .filter(Boolean)\n  .map(dateTime => dateTime.slice(11, 16));\n\nconst availableTimes = businessSlots.filter(time => !bookedTimes.includes(time));\n\nconst requestedTime = data.preferred_time;\nconst slotIsBooked = bookedTimes.includes(requestedTime);\n\nreturn [{\n  json: {\n    ...data,\n    booked_times: bookedTimes,\n    available_times: availableTimes,\n    slot_is_booked: slotIsBooked\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        -96
+      ],
+      "id": "29f9bc9a-b82d-48ec-ba21-29b9c2621ab8",
+      "name": "Find Available Times"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Created At": "={{ $now.setZone('Asia/Manila').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "Customer": "={{$('Validate Booking Details').item.json.customer_name}}",
+            "Phone": "={{$('Validate Booking Details').item.json.phone}}",
+            "Pet": "={{$('Validate Booking Details').item.json.pet_name}}",
+            "Pet Type": "={{$('Validate Booking Details').item.json.pet_type}}",
+            "Service": "={{$('Validate Booking Details').item.json.service}}",
+            "Date": "={{ DateTime.fromISO($('Validate Booking Details').item.json.preferred_date).toFormat('MMM d, yyyy') }}",
+            "Time": "={{ DateTime.fromFormat($('Validate Booking Details').item.json.preferred_time, 'HH:mm').toFormat('h:mm a') }}",
+            "Calendar Event ID": "={{$json.id}}",
+            "Status": "Booked"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer",
+              "displayName": "Customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pet",
+              "displayName": "Pet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pet Type",
+              "displayName": "Pet Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Calendar Event ID",
+              "displayName": "Calendar Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1216,
+        16
+      ],
+      "id": "08f9c48b-422c-4501-bcd8-0e1afa009e88",
+      "name": "Log booking"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_NOTIFICATION_EMAIL",
+        "subject": "={{ \"🐾 New Pawfect booking - \" + $('Validate Booking Details').item.json.pet_name }}",
+        "message": "=<div style=\"margin:0;padding:32px 16px;background:#f7f7f5;font-family:Arial,sans-serif;color:#1c2b26;\">\n  <div style=\"max-width:560px;margin:0 auto;padding:32px;background:#efefe9;border:1px solid #e1e2dc;border-radius:16px;\">\n\n    <p style=\"margin:0 0 10px;color:#8baf9c;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;\">\n      Pawfect Grooming Studio\n    </p>\n\n    <h1 style=\"margin:0 0 8px;font-size:26px;line-height:1.25;\">\n      New booking confirmed.\n    </h1>\n\n    <p style=\"margin:0 0 24px;color:#74746f;font-size:15px;\">\n      Booked automatically by the Pawfect AI Receptionist.\n    </p>\n\n    <div style=\"margin-bottom:24px;padding:18px;background:#ffffff;border:1px solid #dfe1dc;border-radius:12px;\">\n      <p style=\"margin:0 0 6px;color:#8baf9c;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;\">\n        Appointment\n      </p>\n\n      <p style=\"margin:0;color:#1c2b26;font-size:20px;font-weight:bold;line-height:1.5;\">\n        {{ DateTime.fromISO($('Validate Booking Details').item.json.preferred_date).toFormat('MMMM d, yyyy') }}\n      </p>\n\n      <p style=\"margin:0;color:#1c2b26;font-size:18px;\">\n        {{ DateTime.fromFormat($('Validate Booking Details').item.json.preferred_time, 'HH:mm').toFormat('h:mm a') }}\n      </p>\n    </div>\n\n    <table role=\"presentation\" style=\"width:100%;border-collapse:collapse;font-size:15px;\">\n      <tr>\n        <td style=\"padding:10px 0;color:#74746f;border-bottom:1px solid #dfe1dc;\">Customer</td>\n        <td style=\"padding:10px 0;text-align:right;font-weight:bold;border-bottom:1px solid #dfe1dc;\">\n          {{$('Validate Booking Details').item.json.customer_name}}\n        </td>\n      </tr>\n\n      <tr>\n        <td style=\"padding:10px 0;color:#74746f;border-bottom:1px solid #dfe1dc;\">Phone</td>\n        <td style=\"padding:10px 0;text-align:right;font-weight:bold;border-bottom:1px solid #dfe1dc;\">\n          <a href=\"tel:{{$('Validate Booking Details').item.json.phone}}\" style=\"color:#1c2b26;text-decoration:none;\">\n            {{$('Validate Booking Details').item.json.phone}}\n          </a>\n        </td>\n      </tr>\n\n      <tr>\n        <td style=\"padding:10px 0;color:#74746f;border-bottom:1px solid #dfe1dc;\">Pet</td>\n        <td style=\"padding:10px 0;text-align:right;font-weight:bold;border-bottom:1px solid #dfe1dc;\">\n          {{$('Validate Booking Details').item.json.pet_name}}\n          ({{$('Validate Booking Details').item.json.pet_type}})\n        </td>\n      </tr>\n\n      <tr>\n        <td style=\"padding:10px 0;color:#74746f;\">Service</td>\n        <td style=\"padding:10px 0;text-align:right;font-weight:bold;\">\n          {{$('Validate Booking Details').item.json.service}}\n        </td>\n      </tr>\n    </table>\n\n    <div style=\"margin-top:24px;padding:12px 16px;background:#dfe9e3;border-radius:10px;color:#1c2b26;font-size:14px;font-weight:bold;\">\n      ✓ Appointment successfully added to the calendar\n    </div>\n  </div>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        16
+      ],
+      "id": "0f77e893-2c53-45d0-bbff-07def46a4b2e",
+      "name": "Send a message",
+      "webhookId": "9cf186ac-a432-4b0e-9941-3b587c9393c5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Validate Booking Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Log booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Booking Details": {
+      "main": [
+        [
+          {
+            "node": "Is Booking Invalid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Booking Invalid?": {
+      "main": [
+        [
+          {
+            "node": "Respond (Invalid Day)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get many events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events": {
+      "main": [
+        [
+          {
+            "node": "Find Available Times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond (Booked)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Available Times": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log booking": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Respond (Success)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

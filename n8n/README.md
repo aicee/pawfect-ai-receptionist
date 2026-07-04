@@ -1,13 +1,7 @@
-# Pawfect AI Receptionist
+# n8n deployment
 
-An AI voice receptionist for a pet grooming salon built with:
+This directory contains the Dockerfile and Fly.io configuration used to run the
+n8n backend. Deployment secrets and OAuth credentials are configured outside
+the repository.
 
-- ElevenLabs Conversational AI
-- n8n
-- Google Calendar
-- Google Sheets
-- Gmail
-- Fly.io
-- Vercel
-
-Status: 🚧 Work in Progress
+See the repository root README for the project overview and workflow setup.
